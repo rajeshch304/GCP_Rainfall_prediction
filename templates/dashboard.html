@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard - WeatherAI{% endblock %}
+
+{% block extra_css %}
+<style>
+.dashboard-header {
+    text-align: center;
+    padding: 2rem 0;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.metric-card {
+    text-align: center;
+    padding: 1.5rem;
+}
+
+.metric-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin: 0.5rem 0;
+}
+
+.metric-good { background: var(--success-gradient); }
+.metric-warning { background: var(--warning-gradient); }
+.metric-info { background: var(--primary-gradient); }
+
+.metric-value {
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.chart-card {
+    min-height: 300px;
+}
+
+.recent-predictions {
+    margin-top: 2rem;
+}
+
+.prediction-item {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 1rem;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-color);
+    align-items: center;
+}
+
+.visibility-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.badge-good { background: var(--success-gradient); color: white; }
+.badge-moderate { background: var(--warning-gradient); color: white; }
+.badge-poor { background: var(--danger-gradient); color: white; }
+
+@media (max-width: 768px) {
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .prediction-item {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1 class="hero-title">Analytics Dashboard</h1>
+    <p class="hero-subtitle">Real-time insights and performance metrics</p>
+</div>
+
+<!-- Metrics Overview -->
+<div class="metrics-grid">
+    <div class="card metric-card">
+        <div class="metric-info">
+            <i class="fas fa-database"></i>
+            <h3>Total Predictions</h3>
+        </div>
+        <div class="metric-value metric-info">
+            {{ metrics.total_predictions if metrics else 0 }}
+        </div>
+        <p>All-time predictions</p>
+    </div>
+
+    <div class="card metric-card">
+        <div class="metric-info">
+            <i class="fas fa-eye"></i>
+            <h3>Avg Visibility</h3>
+        </div>
+        <div class="metric-value {{ 
+            'metric-good' if metrics and metrics.avg_visibility >= 5 else 
+            'metric-warning' if metrics and metrics.avg_visibility >= 2 else 
+            'metric-info' 
+        }}">
+            {{ "%.1f"|format(metrics.avg_visibility) if metrics else 0 }}
+        </div>
+        <p>Average predicted visibility</p>
+    </div>
+
+    <div class="card metric-card">
+        <div class="metric-info">
+            <i class="fas fa-shield-alt"></i>
+            <h3>Avg Confidence</h3>
+        </div>
+        <div class="metric-value metric-info">
+            {{ "%.1f%"|format(metrics.avg_confidence * 100) if metrics and metrics.avg_confidence else "0%" }}
+        </div>
+        <p>Model confidence score</p>
+    </div>
+
+    <div class="card metric-card">
+        <div class="metric-info">
+            <i class="fas fa-satellite-dish"></i>
+            <h3>Stations</h3>
+        </div>
+        <div class="metric-value metric-info">
+            {{ metrics.unique_stations if metrics else 0 }}
+        </div>
+        <p>Active stations</p>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="charts-grid">
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-chart-bar"></i>
+                Visibility Distribution
+            </h3>
+        </div>
+        <div class="chart-container">
+            {% if visibility_chart %}
+            <img src="data:image/png;base64,{{ visibility_chart }}" 
+                 alt="Visibility Distribution" style="width: 100%; height: auto;">
+            {% else %}
+            <div class="no-data">No data available for visualization</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-chart-pie"></i>
+                Model Confidence
+            </h3>
+        </div>
+        <div class="chart-container">
+            {% if confidence_chart %}
+            <img src="data:image/png;base64,{{ confidence_chart }}" 
+                 alt="Model Confidence" style="width: 100%; height: auto;">
+            {% else %}
+            <div class="no-data">No data available for visualization</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-chart-line"></i>
+                Trends Over Time
+            </h3>
+        </div>
+        <div class="chart-container">
+            {% if trends_chart %}
+            <img src="data:image/png;base64,{{ trends_chart }}" 
+                 alt="Trends Over Time" style="width: 100%; height: auto;">
+            {% else %}
+            <div class="no-data">No data available for visualization</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-map-marker-alt"></i>
+                Station Activity
+            </h3>
+        </div>
+        <div class="chart-container">
+            {% if station_chart %}
+            <img src="data:image/png;base64,{{ station_chart }}" 
+                 alt="Station Activity" style="width: 100%; height: auto;">
+            {% else %}
+            <div class="no-data">No data available for visualization</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Recent Predictions -->
+<div class="card recent-predictions">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i class="fas fa-clock"></i>
+            Recent Predictions
+        </h3>
+    </div>
+    
+    {% if recent_predictions %}
+    <div class="predictions-list">
+        {% for prediction in recent_predictions %}
+        <div class="prediction-item">
+            <div class="prediction-info">
+                <strong>{{ prediction.StationID }}</strong>
+                <span class="text-secondary">- {{ prediction.prediction_time }}</span>
+            </div>
+            <div class="prediction-visibility">
+                <span class="visibility-badge {{ 
+                    'badge-good' if prediction.Predicted_Visibility >= 5 else 
+                    'badge-moderate' if prediction.Predicted_Visibility >= 2 else 
+                    'badge-poor' 
+                }}">
+                    {{ "%.1f"|format(prediction.Predicted_Visibility) }} miles
+                </span>
+            </div>
+            <div class="prediction-confidence">
+                <small class="text-secondary">
+                    {{ "%.0f%"|format(prediction.Model_Confidence * 100) }} confidence
+                </small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-data">
+        <i class="fas fa-inbox"></i>
+        <p>No recent predictions available</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialize dashboard charts and real-time updates
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-refresh data every 30 seconds
+    setInterval(() => {
+        window.location.reload();
+    }, 30000);
+    
+    // Add smooth animations to metric cards
+    const metricCards = document.querySelectorAll('.metric-card');
+    metricCards.forEach((card, index) => {
+        card.style.animationDelay = `${index * 0.2}s`;
+        card.classList.add('fade-in-up');
+    });
+});
+</script>
+{% endblock %}

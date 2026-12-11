@@ -1,0 +1,583 @@
+{% extends "base.html" %}
+
+{% block title %}Predict Visibility - Weather AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .weather-card {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .weather-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    }
+    
+    .form-control, .form-select {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: #0dcaf0;
+        box-shadow: 0 0 0 0.2rem rgba(13, 202, 240, 0.25);
+        color: white;
+        transform: scale(1.02);
+    }
+    
+    .result-card {
+        transition: all 0.5s ease;
+        animation: slideIn 0.5s ease-out;
+    }
+    
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .parameter-group {
+        border-left: 3px solid #0dcaf0;
+        padding-left: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .prediction-glow {
+        animation: glow 2s ease-in-out infinite alternate;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    @keyframes glow {
+        from {
+            box-shadow: 0 0 10px #0d6efd, 0 0 20px rgba(13, 110, 253, 0.3);
+        }
+        to {
+            box-shadow: 0 0 20px #0dcaf0, 0 0 30px rgba(13, 202, 240, 0.5);
+        }
+    }
+    
+    .floating-label {
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+    
+    .floating-label .form-control {
+        padding-top: 1.5rem;
+    }
+    
+    .floating-label label {
+        position: absolute;
+        top: 0.5rem;
+        left: 0.75rem;
+        font-size: 0.8rem;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        pointer-events: none;
+    }
+    
+    .floating-label .form-control:focus ~ label,
+    .floating-label .form-control:not(:placeholder-shown) ~ label {
+        top: 0.1rem;
+        font-size: 0.7rem;
+        color: #0dcaf0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-1">
+                        <i class="fas fa-bolt text-warning me-2"></i>Visibility Prediction
+                    </h1>
+                    <p class="text-muted mb-0">Get real-time weather visibility predictions using advanced AI</p>
+                </div>
+                <div>
+                    <a href="/batch-predict" class="btn btn-outline-light me-2">
+                        <i class="fas fa-upload me-2"></i>Batch Predict
+                    </a>
+                    <a href="/history" class="btn btn-outline-info">
+                        <i class="fas fa-history me-2"></i>View History
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Prediction Form -->
+        <div class="col-lg-8 mb-4">
+            <div class="stat-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="mb-0">
+                        <i class="fas fa-sliders-h me-2"></i>Weather Parameters
+                    </h4>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fillSampleData('clear')">
+                            <i class="fas fa-eraser me-1"></i>Clear
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-info" onclick="fillSampleData('normal')">
+                            <i class="fas fa-sun me-1"></i>Normal
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="fillSampleData('low_visibility')">
+                            <i class="fas fa-cloud me-1"></i>Low Vis
+                        </button>
+                    </div>
+                </div>
+                
+                <form method="POST" id="predictionForm">
+                    <!-- Station & Location Info -->
+                    <div class="parameter-group mb-4">
+                        <h6 class="text-info mb-3">
+                            <i class="fas fa-map-marker-alt me-2"></i>Station & Location
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6 floating-label">
+                                <input type="text" class="form-control" name="station_id" value="WEB_UI" 
+                                       placeholder=" " required>
+                                <label>Station ID</label>
+                            </div>
+                            <div class="col-md-6 floating-label">
+                                <input type="text" class="form-control" name="city" 
+                                       placeholder=" " value="{{ request.form.city if request.form }}">
+                                <label>City (for current weather data)</label>
+                                <div class="form-text text-muted">Optional: Fetch current weather to pre-fill values</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Temperature Parameters -->
+                    <div class="parameter-group mb-4">
+                        <h6 class="text-warning mb-3">
+                            <i class="fas fa-thermometer-half me-2"></i>Temperature Parameters (°F)
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-4 floating-label">
+                                <input type="number" step="0.1" class="form-control" name="dewpoint" 
+                                       value="{{ request.form.dewpoint if request.form else '60.0' }}" 
+                                       placeholder=" " required>
+                                <label>Dew Point Temperature</label>
+                            </div>
+                            <div class="col-md-4 floating-label">
+                                <input type="number" step="0.1" class="form-control" name="drybulb" 
+                                       value="{{ request.form.drybulb if request.form else '65.0' }}" 
+                                       placeholder=" " required>
+                                <label>Dry Bulb Temperature</label>
+                            </div>
+                            <div class="col-md-4 floating-label">
+                                <input type="number" step="0.1" class="form-control" name="wetbulb" 
+                                       value="{{ request.form.wetbulb if request.form else '62.0' }}" 
+                                       placeholder=" " required>
+                                <label>Wet Bulb Temperature</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Atmospheric Conditions -->
+                    <div class="parameter-group mb-4">
+                        <h6 class="text-success mb-3">
+                            <i class="fas fa-cloud me-2"></i>Atmospheric Conditions
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-4 floating-label">
+                                <input type="number" step="0.01" class="form-control" name="precip" 
+                                       value="{{ request.form.precip if request.form else '0.0' }}" 
+                                       placeholder=" " required>
+                                <label>Precipitation (inches)</label>
+                            </div>
+                            <div class="col-md-4 floating-label">
+                                <input type="number" step="0.1" class="form-control" name="humidity" 
+                                       value="{{ request.form.humidity if request.form else '50.0' }}" 
+                                       placeholder=" " required>
+                                <label>Relative Humidity (%)</label>
+                            </div>
+                            <div class="col-md-4 floating-label">
+                                <input type="number" step="0.01" class="form-control" name="sealevel" 
+                                       value="{{ request.form.sealevel if request.form else '29.92' }}" 
+                                       placeholder=" " required>
+                                <label>Sea Level Pressure (inHg)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pressure & Wind -->
+                    <div class="parameter-group mb-4">
+                        <h6 class="text-primary mb-3">
+                            <i class="fas fa-wind me-2"></i>Pressure & Wind Conditions
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-4 floating-label">
+                                <input type="number" step="0.01" class="form-control" name="stationpressure" 
+                                       value="{{ request.form.stationpressure if request.form else '29.92' }}" 
+                                       placeholder=" " required>
+                                <label>Station Pressure (inHg)</label>
+                            </div>
+                            <div class="col-md-4 floating-label">
+                                <input type="number" step="1" class="form-control" name="winddir" 
+                                       value="{{ request.form.winddir if request.form else '0' }}" 
+                                       placeholder=" " required>
+                                <label>Wind Direction (degrees)</label>
+                                <div class="form-text text-muted">0-360° (0=North, 90=East, 180=South, 270=West)</div>
+                            </div>
+                            <div class="col-md-4 floating-label">
+                                <input type="number" step="0.1" class="form-control" name="windspeed" 
+                                       value="{{ request.form.windspeed if request.form else '5.0' }}" 
+                                       placeholder=" " required>
+                                <label>Wind Speed (mph)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg px-5 py-3 prediction-glow" id="predictButton">
+                            <i class="fas fa-brain me-2"></i>
+                            <span id="buttonText">Predict Visibility with AI</span>
+                            <div id="buttonSpinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Results & Side Panel -->
+        <div class="col-lg-4">
+            <!-- Current Weather Panel -->
+            {% if current_weather %}
+            <div class="weather-card p-3 mb-4">
+                <h5 class="mb-3">
+                    <i class="fas fa-cloud-sun me-2 text-warning"></i>Current Weather
+                    <span class="badge bg-success ms-2">Live</span>
+                </h5>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="h4 mb-0 text-info">{{ "%.0f"|format(current_weather.temperature) }}°F</div>
+                        <small class="text-muted">Temperature</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="h4 mb-0 text-success">{{ current_weather.humidity }}%</div>
+                        <small class="text-muted">Humidity</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="h4 mb-0 text-warning">{{ "%.1f"|format(current_weather.wind_speed) }}</div>
+                        <small class="text-muted">Wind Speed</small>
+                    </div>
+                </div>
+                {% if current_weather.description %}
+                <div class="text-center mt-2">
+                    <span class="badge bg-info">{{ current_weather.description.title() }}</span>
+                </div>
+                {% endif %}
+                <div class="text-center mt-2">
+                    <small class="text-muted">Visibility: {{ "%.1f"|format(current_weather.visibility) }} miles</small>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Prediction Results -->
+            {% if prediction %}
+            <div class="stat-card p-4 result-card prediction-glow mb-4">
+                <h4 class="mb-3 text-success">
+                    <i class="fas fa-check-circle me-2"></i>Prediction Complete
+                </h4>
+                
+                <!-- Main Prediction -->
+                <div class="text-center mb-4">
+                    <div class="display-1 fw-bold text-primary mb-2">{{ prediction.visibility }}</div>
+                    <div class="h5 text-muted">Miles Visibility</div>
+                    <div class="text-warning">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star-half-alt"></i>
+                    </div>
+                </div>
+
+                <!-- Confidence Gauge -->
+                {% if confidence_gauge %}
+                <div class="mb-4">
+                    {{ confidence_gauge|safe }}
+                </div>
+                {% endif %}
+
+                <!-- Alert Section -->
+                {% if alerts %}
+                <div class="alert alert-danger">
+                    <h6 class="alert-heading">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Alerts Triggered
+                    </h6>
+                    <hr>
+                    <ul class="mb-0">
+                        {% for alert in alerts %}
+                        <li>{{ alert }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% else %}
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>Normal Conditions</strong> - No alerts triggered
+                </div>
+                {% endif %}
+
+                <!-- Prediction Metadata -->
+                <div class="text-center mt-3">
+                    <small class="text-muted">
+                        <i class="fas fa-clock me-1"></i>
+                        Predicted at {{ now().strftime('%H:%M:%S') }}
+                    </small>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Error Display -->
+            {% if error %}
+            <div class="stat-card p-4 result-card">
+                <h4 class="mb-3 text-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Prediction Failed
+                </h4>
+                <div class="alert alert-danger">
+                    <h6 class="alert-heading">Error Details</h6>
+                    <hr>
+                    <p class="mb-0">{{ error }}</p>
+                </div>
+                <div class="text-center">
+                    <button class="btn btn-outline-warning btn-sm" onclick="retryPrediction()">
+                        <i class="fas fa-redo me-1"></i>Retry
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Quick Guide -->
+            <div class="weather-card p-3">
+                <h6 class="mb-3">
+                    <i class="fas fa-lightbulb me-2 text-info"></i>Prediction Guide
+                </h6>
+                <div class="small text-muted">
+                    <div class="mb-2">
+                        <strong>Visibility Ranges:</strong><br>
+                        • <span class="text-success">> 5 miles</span>: Excellent<br>
+                        • <span class="text-warning">2-5 miles</span>: Moderate<br>
+                        • <span class="text-danger">< 2 miles</span>: Poor
+                    </div>
+                    <div class="mb-2">
+                        <strong>Alert Thresholds:</strong><br>
+                        • Visibility < 1 mile: Low visibility warning<br>
+                        • Wind speed > 30 mph: Extreme weather<br>
+                        • High confidence + low visibility: Critical
+                    </div>
+                    <div>
+                        <strong>Tips:</strong><br>
+                        • Use current weather data for accuracy<br>
+                        • Check multiple parameter combinations<br>
+                        • Review historical data for patterns
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="weather-card p-3 mt-3">
+                <h6 class="mb-3">
+                    <i class="fas fa-bolt me-2 text-warning"></i>Quick Actions
+                </h6>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-info btn-sm" onclick="fetchCurrentWeather()">
+                        <i class="fas fa-sync-alt me-1"></i>Fetch Current Weather
+                    </button>
+                    <button class="btn btn-outline-success btn-sm" onclick="savePrediction()">
+                        <i class="fas fa-save me-1"></i>Save Parameters
+                    </button>
+                    <button class="btn btn-outline-warning btn-sm" onclick="sharePrediction()">
+                        <i class="fas fa-share me-1"></i>Share Results
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Sample data presets
+const sampleData = {
+    clear: {
+        dewpoint: '55.0',
+        drybulb: '68.0', 
+        precip: '0.0',
+        humidity: '45.0',
+        sealevel: '30.01',
+        stationpressure: '29.98',
+        wetbulb: '60.0',
+        winddir: '180',
+        windspeed: '3.5'
+    },
+    normal: {
+        dewpoint: '60.0',
+        drybulb: '65.0', 
+        precip: '0.1',
+        humidity: '65.0',
+        sealevel: '29.95',
+        stationpressure: '29.90',
+        wetbulb: '62.0',
+        winddir: '180',
+        windspeed: '8.5'
+    },
+    low_visibility: {
+        dewpoint: '65.0',
+        drybulb: '70.0', 
+        precip: '0.8',
+        humidity: '85.0',
+        sealevel: '29.85',
+        stationpressure: '29.80',
+        wetbulb: '68.0',
+        winddir: '270',
+        windspeed: '15.0'
+    }
+};
+
+function fillSampleData(type) {
+    const data = sampleData[type];
+    if (!data) return;
+    
+    for (const [key, value] of Object.entries(data)) {
+        const input = document.querySelector(`[name="${key}"]`);
+        if (input) {
+            input.value = value;
+            // Trigger input event for floating labels
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    }
+    
+    // Show feedback
+    const feedback = {
+        clear: 'Clear weather data loaded',
+        normal: 'Normal conditions loaded', 
+        low_visibility: 'Low visibility scenario loaded'
+    };
+    
+    showToast(feedback[type], 'info');
+}
+
+function fetchCurrentWeather() {
+    const cityInput = document.querySelector('[name="city"]');
+    const city = cityInput.value.trim();
+    
+    if (!city) {
+        showToast('Please enter a city name first', 'warning');
+        cityInput.focus();
+        return;
+    }
+    
+    showToast(`Fetching current weather for ${city}...`, 'info');
+    // Implementation would call your backend to fetch weather
+}
+
+function savePrediction() {
+    const formData = new FormData(document.getElementById('predictionForm'));
+    const params = Object.fromEntries(formData);
+    
+    localStorage.setItem('lastPredictionParams', JSON.stringify(params));
+    showToast('Parameters saved locally', 'success');
+}
+
+function retryPrediction() {
+    document.getElementById('predictionForm').dispatchEvent(new Event('submit', { bubbles: true }));
+}
+
+function sharePrediction() {
+    if (navigator.share) {
+        navigator.share({
+            title: 'Weather Visibility Prediction',
+            text: `Predicted visibility: ${document.querySelector('.display-1')?.textContent || 'N/A'} miles`,
+            url: window.location.href
+        });
+    } else {
+        showToast('Web Share API not supported', 'warning');
+    }
+}
+
+function showToast(message, type = 'info') {
+    // Simple toast implementation
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    toast.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
+}
+
+// Form submission handling
+document.getElementById('predictionForm').addEventListener('submit', function(e) {
+    const button = document.getElementById('predictButton');
+    const buttonText = document.getElementById('buttonText');
+    const spinner = document.getElementById('buttonSpinner');
+    
+    buttonText.textContent = 'Processing...';
+    spinner.classList.remove('d-none');
+    button.disabled = true;
+    
+    // Re-enable after 5 seconds in case of error
+    setTimeout(() => {
+        buttonText.textContent = 'Predict Visibility with AI';
+        spinner.classList.add('d-none');
+        button.disabled = false;
+    }, 5000);
+});
+
+// Initialize floating labels
+document.addEventListener('DOMContentLoaded', function() {
+    const inputs = document.querySelectorAll('.floating-label .form-control');
+    inputs.forEach(input => {
+        if (input.value) {
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    });
+});
+
+// Auto-save form data
+let saveTimeout;
+document.getElementById('predictionForm').addEventListener('input', function() {
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => {
+        savePrediction();
+    }, 2000);
+});
+
+// Load saved parameters
+document.addEventListener('DOMContentLoaded', function() {
+    const saved = localStorage.getItem('lastPredictionParams');
+    if (saved) {
+        const params = JSON.parse(saved);
+        for (const [key, value] of Object.entries(params)) {
+            const input = document.querySelector(`[name="${key}"]`);
+            if (input) input.value = value;
+        }
+        showToast('Previous parameters loaded', 'info');
+    }
+});
+</script>
+{% endblock %}

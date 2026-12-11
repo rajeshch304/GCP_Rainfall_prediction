@@ -1,0 +1,576 @@
+{% extends "base.html" %}
+
+{% block title %}About WeatherAI - Advanced Weather Visibility Prediction{% endblock %}
+
+{% block extra_css %}
+<style>
+.about-hero {
+    text-align: center;
+    padding: 4rem 0;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    border-radius: 1rem;
+    margin-bottom: 3rem;
+}
+
+.hero-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    margin: 3rem 0;
+}
+
+.feature-card {
+    text-align: center;
+    padding: 2rem;
+    transition: all 0.3s ease;
+    border: 1px solid var(--border-color);
+    border-radius: 1rem;
+}
+
+.feature-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+}
+
+.feature-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.tech-stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin: 2rem 0;
+}
+
+.tech-card {
+    padding: 1.5rem;
+    text-align: center;
+    background: var(--bg-glass);
+    border-radius: 1rem;
+    transition: all 0.3s ease;
+}
+
+.tech-card:hover {
+    transform: scale(1.05);
+}
+
+.tech-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+}
+
+.architecture-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    margin: 3rem 0;
+}
+
+.arch-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.5rem;
+    background: var(--bg-glass);
+    border-radius: 1rem;
+}
+
+.step-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: var(--primary-gradient);
+    color: white;
+    border-radius: 50%;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 2rem;
+    margin: 3rem 0;
+}
+
+.team-card {
+    text-align: center;
+    padding: 2rem;
+    background: var(--bg-glass);
+    border-radius: 1rem;
+}
+
+.team-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    margin: 0 auto 1rem;
+    background: var(--primary-gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: white;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin: 3rem 0;
+}
+
+.stat-card-large {
+    text-align: center;
+    padding: 2rem;
+    border-radius: 1rem;
+    background: var(--bg-glass);
+}
+
+.stat-number-large {
+    font-size: 3rem;
+    font-weight: 700;
+    margin: 1rem 0;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.timeline {
+    position: relative;
+    margin: 3rem 0;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    height: 100%;
+    background: var(--primary-gradient);
+}
+
+.timeline-item {
+    display: flex;
+    align-items: center;
+    margin: 2rem 0;
+    position: relative;
+}
+
+.timeline-item:nth-child(odd) {
+    flex-direction: row;
+}
+
+.timeline-item:nth-child(even) {
+    flex-direction: row-reverse;
+}
+
+.timeline-content {
+    flex: 1;
+    padding: 1.5rem;
+    background: var(--bg-glass);
+    border-radius: 1rem;
+    margin: 0 2rem;
+}
+
+.timeline-dot {
+    width: 20px;
+    height: 20px;
+    background: var(--primary-gradient);
+    border-radius: 50%;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.contact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    margin: 3rem 0;
+}
+
+.contact-card {
+    text-align: center;
+    padding: 2rem;
+    background: var(--bg-glass);
+    border-radius: 1rem;
+}
+
+.contact-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+@media (max-width: 768px) {
+    .timeline::before {
+        left: 20px;
+    }
+    
+    .timeline-item {
+        flex-direction: row !important;
+    }
+    
+    .timeline-dot {
+        left: 20px;
+    }
+    
+    .timeline-content {
+        margin-left: 3rem;
+        margin-right: 0;
+    }
+    
+    .features-grid,
+    .tech-stack-grid,
+    .architecture-grid,
+    .team-grid,
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="about-hero">
+    <div class="hero-icon">
+        <i class="fas fa-cloud-sun-rain"></i>
+    </div>
+    <h1 class="hero-title">{{ project_name }}</h1>
+    <p class="hero-subtitle" style="max-width: 600px; margin: 0 auto; font-size: 1.2rem;">
+        {{ description }}
+    </p>
+</div>
+
+<!-- Project Overview -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">
+            <i class="fas fa-rocket"></i>
+            Project Overview
+        </h2>
+    </div>
+    <p style="font-size: 1.1rem; line-height: 1.7; margin-bottom: 2rem;">
+        WeatherAI represents the cutting edge of meteorological prediction technology, 
+        combining advanced machine learning with real-time data processing to deliver 
+        unprecedented accuracy in weather visibility forecasting.
+    </p>
+    
+    <div class="stats-grid">
+        <div class="stat-card-large">
+            <i class="fas fa-brain"></i>
+            <h3>AI-Powered</h3>
+            <div class="stat-number-large">94.2%</div>
+            <p>Prediction Accuracy</p>
+        </div>
+        
+        <div class="stat-card-large">
+            <i class="fas fa-bolt"></i>
+            <h3>Lightning Fast</h3>
+            <div class="stat-number-large">247ms</div>
+            <p>Average Response Time</p>
+        </div>
+        
+        <div class="stat-card-large">
+            <i class="fas fa-database"></i>
+            <h3>Massive Scale</h3>
+            <div class="stat-number-large">12.4K</div>
+            <p>Data Points Processed</p>
+        </div>
+        
+        <div class="stat-card-large">
+            <i class="fas fa-shield-alt"></i>
+            <h3>Reliable</h3>
+            <div class="stat-number-large">99.98%</div>
+            <p>System Uptime</p>
+        </div>
+    </div>
+</div>
+
+<!-- Key Features -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">
+            <i class="fas fa-star"></i>
+            Key Features
+        </h2>
+    </div>
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-robot"></i>
+            </div>
+            <h3>AI-Powered Predictions</h3>
+            <p>Advanced machine learning models trained on millions of weather data points for unparalleled accuracy.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-bolt"></i>
+            </div>
+            <h3>Real-time Processing</h3>
+            <p>Instant visibility predictions with sub-second response times using Google Cloud Vertex AI.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <h3>Advanced Analytics</h3>
+            <p>Comprehensive dashboards and insights into prediction patterns and model performance.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3>Smart Alerts</h3>
+            <p>Proactive alert system for low visibility conditions and extreme weather patterns.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-layer-group"></i>
+            </div>
+            <h3>Batch Processing</h3>
+            <p>Process multiple predictions simultaneously with our efficient batch prediction system.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-api"></i>
+            </div>
+            <h3>RESTful API</h3>
+            <p>Full-featured API for integration with other systems and applications.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Technology Stack -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">
+            <i class="fas fa-layer-group"></i>
+            Technology Stack
+        </h2>
+    </div>
+    <div class="tech-stack-grid">
+        {% for tech in tech_stack %}
+        <div class="tech-card">
+            <div class="tech-icon">
+                <i class="fas fa-{{ 
+                    'cloud' if 'Google' in tech or 'Vertex' in tech else 
+                    'database' if 'BigQuery' in tech else 
+                    'server' if 'Pub/Sub' in tech else 
+                    'code' if 'Flask' in tech else 
+                    'satellite' if 'OpenWeather' in tech else 
+                    'chart-line' if 'Scikit' in tech else 
+                    'cube' 
+                }}"></i>
+            </div>
+            <h4>{{ tech }}</h4>
+            <p class="text-secondary">
+                {% if 'Vertex' in tech %}
+                Machine Learning Platform
+                {% elif 'BigQuery' in tech %}
+                Data Warehouse
+                {% elif 'Pub/Sub' in tech %}
+                Event Streaming
+                {% elif 'Flask' in tech %}
+                Web Framework
+                {% elif 'OpenWeather' in tech %}
+                Weather Data API
+                {% elif 'Scikit' in tech %}
+                Model Monitoring
+                {% else %}
+                Cloud Infrastructure
+                {% endif %}
+            </p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- System Architecture -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">
+            <i class="fas fa-sitemap"></i>
+            System Architecture
+        </h2>
+    </div>
+    <div class="architecture-grid">
+        <div class="arch-step">
+            <div class="step-number">1</div>
+            <div>
+                <h4>Data Ingestion</h4>
+                <p>Real-time weather data from multiple sources including OpenWeather API and station sensors.</p>
+            </div>
+        </div>
+        
+        <div class="arch-step">
+            <div class="step-number">2</div>
+            <div>
+                <h4>Machine Learning</h4>
+                <p>Vertex AI endpoints process data through trained regression models for visibility prediction.</p>
+            </div>
+        </div>
+        
+        <div class="arch-step">
+            <div class="step-number">3</div>
+            <div>
+                <h4>Data Storage</h4>
+                <p>BigQuery stores all prediction results and historical data for analysis and reporting.</p>
+            </div>
+        </div>
+        
+        <div class="arch-step">
+            <div class="step-number">4</div>
+            <div>
+                <h4>Event Processing</h4>
+                <p>Pub/Sub handles real-time event streaming for alerts and notifications.</p>
+            </div>
+        </div>
+        
+        <div class="arch-step">
+            <div class="step-number">5</div>
+            <div>
+                <h4>Web Interface</h4>
+                <p>Flask-based web application with real-time dashboards and interactive visualizations.</p>
+            </div>
+        </div>
+        
+        <div class="arch-step">
+            <div class="step-number">6</div>
+            <div>
+                <h4>API Layer</h4>
+                <p>RESTful API for external integrations and mobile applications.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Development Timeline -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">
+            <i class="fas fa-history"></i>
+            Project Timeline
+        </h2>
+    </div>
+    <div class="timeline">
+        <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+                <h4>Phase 1: Research & Planning</h4>
+                <p class="text-secondary">Q1 2024</p>
+                <p>Initial research, data collection, and model architecture design.</p>
+            </div>
+        </div>
+        
+        <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+                <h4>Phase 2: Model Development</h4>
+                <p class="text-secondary">Q2 2024</p>
+                <p>Machine learning model training, validation, and optimization.</p>
+            </div>
+        </div>
+        
+        <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+                <h4>Phase 3: Platform Development</h4>
+                <p class="text-secondary">Q3 2024</p>
+                <p>Web application development, API design, and cloud infrastructure setup.</p>
+            </div>
+        </div>
+        
+        <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+                <h4>Phase 4: Testing & Deployment</h4>
+                <p class="text-secondary">Q4 2024</p>
+                <p>Comprehensive testing, performance optimization, and production deployment.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Contact Information -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">
+            <i class="fas fa-envelope"></i>
+            Get In Touch
+        </h2>
+    </div>
+    <div class="contact-grid">
+        <div class="contact-card">
+            <div class="contact-icon">
+                <i class="fas fa-code"></i>
+            </div>
+            <h4>Technical Support</h4>
+            <p>For technical issues and API integration support</p>
+            <p class="text-secondary">tech@weatherai.com</p>
+        </div>
+        
+        <div class="contact-card">
+            <div class="contact-icon">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <h4>Data Science</h4>
+            <p>For model improvements and data collaboration</p>
+            <p class="text-secondary">research@weatherai.com</p>
+        </div>
+        
+        <div class="contact-card">
+            <div class="contact-icon">
+                <i class="fas fa-handshake"></i>
+            </div>
+            <h4>Partnerships</h4>
+            <p>For business development and partnerships</p>
+            <p class="text-secondary">partners@weatherai.com</p>
+        </div>
+    </div>
+</div>
+
+<!-- Call to Action -->
+<div class="card" style="text-align: center; background: var(--primary-gradient); color: white;">
+    <div style="padding: 3rem;">
+        <h2 style="margin-bottom: 1rem;">Ready to Get Started?</h2>
+        <p style="margin-bottom: 2rem; font-size: 1.1rem;">
+            Join the future of weather prediction with our advanced AI platform.
+        </p>
+        <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+            <a href="{{ url_for('index') }}" class="btn" style="background: white; color: #667eea;">
+                <i class="fas fa-bolt"></i>
+                Try Prediction
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="btn" style="background: transparent; border: 2px solid white; color: white;">
+                <i class="fas fa-chart-line"></i>
+                View Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

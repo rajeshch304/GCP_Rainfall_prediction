@@ -1,0 +1,8 @@
+# .gitignore
+.env
+*.json
+gcp/
+__pycache__/
+*.pyc
+instance/
+.DS_Store

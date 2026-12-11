@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Batch Prediction - WeatherAI{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1 class="hero-title">Batch Prediction</h1>
+    <p class="hero-subtitle">Process multiple predictions simultaneously</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">
+            <i class="fas fa-layer-group"></i>
+            Upload CSV File
+        </h2>
+    </div>
+    
+    <form method="POST" enctype="multipart/form-data" class="upload-form">
+        <div class="form-group">
+            <label class="form-label">
+                <i class="fas fa-file-csv"></i>
+                Select CSV File
+            </label>
+            <input type="file" class="form-input" name="csv_file" 
+                   accept=".csv" required>
+            <small class="text-secondary">
+                CSV should contain columns: StationID, DewPointTempF, DRYBULBTEMPF, 
+                Precip, RelativeHumidity, SeaLevelPressure, StationPressure, 
+                WETBULBTEMPF, WindDirection, WindSpeed
+            </small>
+        </div>
+        
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">
+                <i class="fas fa-rocket"></i>
+                Process Batch Prediction
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i class="fas fa-info-circle"></i>
+            Batch Processing Information
+        </h3>
+    </div>
+    
+    <div class="grid grid-2">
+        <div class="info-item">
+            <i class="fas fa-bolt"></i>
+            <h4>Fast Processing</h4>
+            <p>Parallel prediction processing using Vertex AI endpoints</p>
+        </div>
+        
+        <div class="info-item">
+            <i class="fas fa-database"></i>
+            <h4>Automatic Storage</h4>
+            <p>Results automatically saved to BigQuery for analysis</p>
+        </div>
+        
+        <div class="info-item">
+            <i class="fas fa-chart-bar"></i>
+            <h4>Analytics Ready</h4>
+            <p>Batch results available in dashboard and analytics</p>
+        </div>
+        
+        <div class="info-item">
+            <i class="fas fa-download"></i>
+            <h4>Export Results</h4>
+            <p>Download prediction results in multiple formats</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

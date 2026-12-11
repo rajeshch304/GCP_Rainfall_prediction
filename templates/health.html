@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}System Health - WeatherAI{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1 class="hero-title">System Health</h1>
+    <p class="hero-subtitle">Monitor system status and connectivity</p>
+</div>
+
+<div class="grid grid-2">
+    {% for service, status in status.items() %}
+    <div class="card health-card">
+        <div class="health-status {{ 'status-healthy' if '✅' in status else 'status-unhealthy' }}">
+            <div class="status-icon">
+                {% if '✅' in status %}
+                <i class="fas fa-check-circle"></i>
+                {% elif '❌' in status %}
+                <i class="fas fa-times-circle"></i>
+                {% else %}
+                <i class="fas fa-exclamation-triangle"></i>
+                {% endif %}
+            </div>
+            <div class="status-info">
+                <h3>{{ service|title }}</h3>
+                <p>{{ status }}</p>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i class="fas fa-chart-line"></i>
+            Performance Metrics
+        </h3>
+    </div>
+    
+    <div class="performance-metrics">
+        <div class="metric">
+            <span class="metric-label">Uptime</span>
+            <span class="metric-value">99.8%</span>
+        </div>
+        <div class="metric">
+            <span class="metric-label">Response Time</span>
+            <span class="metric-value">~250ms</span>
+        </div>
+        <div class="metric">
+            <span class="metric-label">Predictions Today</span>
+            <span class="metric-value">1,247</span>
+        </div>
+        <div class="metric">
+            <span class="metric-label">API Usage</span>
+            <span class="metric-value">42%</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

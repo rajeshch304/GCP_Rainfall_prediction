@@ -1,0 +1,677 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction History - WeatherAI{% endblock %}
+
+{% block extra_css %}
+<style>
+.history-header {
+    text-align: center;
+    padding: 2rem 0;
+}
+
+.history-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.search-box {
+    position: relative;
+    flex: 1;
+    max-width: 400px;
+}
+
+.search-box i {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-secondary);
+}
+
+.search-input {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 3rem;
+    background: var(--bg-glass);
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    color: var(--text-primary);
+}
+
+.filter-controls {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.filter-select {
+    padding: 0.75rem 1rem;
+    background: var(--bg-glass);
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.history-table-container {
+    overflow-x: auto;
+    border-radius: 1rem;
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-glass);
+    backdrop-filter: blur(10px);
+}
+
+.history-table th {
+    background: var(--primary-gradient);
+    color: white;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+}
+
+.history-table td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-color);
+    transition: all 0.3s ease;
+}
+
+.history-table tbody tr:hover {
+    background: rgba(102, 126, 234, 0.1);
+    transform: translateX(5px);
+}
+
+.visibility-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.visibility-excellent { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+.visibility-good { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; }
+.visibility-moderate { background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); color: #744210; }
+.visibility-poor { background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); color: #742a2a; }
+.visibility-critical { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white; }
+
+.confidence-bar {
+    width: 80px;
+    height: 6px;
+    background: var(--border-color);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+}
+
+.confidence-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+}
+
+.confidence-high { background: #43e97b; }
+.confidence-medium { background: #f6d365; }
+.confidence-low { background: #fa709a; }
+
+.alerts-cell {
+    max-width: 200px;
+}
+
+.alert-tag {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    background: var(--danger-gradient);
+    color: white;
+    border-radius: 0.75rem;
+    font-size: 0.75rem;
+    margin: 0.1rem;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding: 1rem;
+}
+
+.page-btn {
+    padding: 0.5rem 1rem;
+    background: var(--bg-glass);
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.page-btn:hover:not(:disabled) {
+    background: var(--primary-gradient);
+    color: white;
+    transform: translateY(-2px);
+}
+
+.page-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.page-info {
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.export-controls {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+
+.stats-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    text-align: center;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    background: var(--bg-glass);
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 0.5rem 0;
+}
+
+.stat-excellent { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+.stat-good { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+.stat-moderate { background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); }
+.stat-poor { background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); }
+
+.stat-value {
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+@media (max-width: 768px) {
+    .history-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .search-box {
+        max-width: none;
+    }
+    
+    .history-table {
+        font-size: 0.875rem;
+    }
+    
+    .history-table th,
+    .history-table td {
+        padding: 0.75rem 0.5rem;
+    }
+    
+    .stats-overview {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-header">
+    <h1 class="hero-title">Prediction History</h1>
+    <p class="hero-subtitle">Comprehensive record of all weather visibility predictions</p>
+</div>
+
+<!-- Statistics Overview -->
+<div class="stats-overview">
+    <div class="card stat-card">
+        <i class="fas fa-history"></i>
+        <h3>Total Records</h3>
+        <div class="stat-value">{{ rows|length }}</div>
+        <p>Historical Predictions</p>
+    </div>
+    
+    <div class="card stat-card">
+        <i class="fas fa-eye"></i>
+        <h3>Avg Visibility</h3>
+        <div class="stat-value stat-good">
+            {% set avg_vis = (rows|map(attribute='Predicted_Visibility')|list|sum / rows|length) if rows else 0 %}
+            {{ "%.1f"|format(avg_vis) }}
+        </div>
+        <p>Miles Average</p>
+    </div>
+    
+    <div class="card stat-card">
+        <i class="fas fa-shield-alt"></i>
+        <h3>Avg Confidence</h3>
+        <div class="stat-value stat-excellent">
+            {% set avg_conf = (rows|map(attribute='Model_Confidence')|list|sum / rows|length * 100) if rows else 0 %}
+            {{ "%.0f"|format(avg_conf) }}%
+        </div>
+        <p>Model Confidence</p>
+    </div>
+    
+    <div class="card stat-card">
+        <i class="fas fa-exclamation-triangle"></i>
+        <h3>Alerts Triggered</h3>
+        <div class="stat-value stat-moderate">
+            {{ rows|selectattr('alerts')|list|length }}
+        </div>
+        <p>Total Alerts</p>
+    </div>
+</div>
+
+<!-- Controls -->
+<div class="card">
+    <div class="history-controls">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" class="search-input" placeholder="Search predictions..." id="searchInput">
+        </div>
+        
+        <div class="filter-controls">
+            <select class="filter-select" id="visibilityFilter">
+                <option value="">All Visibility</option>
+                <option value="excellent">Excellent (10+ miles)</option>
+                <option value="good">Good (5-10 miles)</option>
+                <option value="moderate">Moderate (2-5 miles)</option>
+                <option value="poor">Poor (1-2 miles)</option>
+                <option value="critical">Critical (<1 mile)</option>
+            </select>
+            
+            <select class="filter-select" id="stationFilter">
+                <option value="">All Stations</option>
+                {% set stations = rows|map(attribute='StationID')|unique|list %}
+                {% for station in stations %}
+                <option value="{{ station }}">{{ station }}</option>
+                {% endfor %}
+            </select>
+            
+            <select class="filter-select" id="sortSelect">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="visibility_high">Visibility (High to Low)</option>
+                <option value="visibility_low">Visibility (Low to High)</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="history-table-container">
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Station ID</th>
+                    <th>Visibility</th>
+                    <th>Confidence</th>
+                    <th>Temperature</th>
+                    <th>Humidity</th>
+                    <th>Wind Speed</th>
+                    <th>Alerts</th>
+                </tr>
+            </thead>
+            <tbody id="historyTableBody">
+                {% for row in rows %}
+                <tr class="history-row" data-station="{{ row.StationID }}" data-visibility="{{ row.Predicted_Visibility }}">
+                    <td>
+                        <strong>{{ row.prediction_time }}</strong>
+                    </td>
+                    <td>
+                        <i class="fas fa-satellite-dish"></i>
+                        {{ row.StationID }}
+                    </td>
+                    <td>
+                        {% set visibility_class = 
+                            "visibility-excellent" if row.Predicted_Visibility >= 10 else
+                            "visibility-good" if row.Predicted_Visibility >= 5 else
+                            "visibility-moderate" if row.Predicted_Visibility >= 2 else
+                            "visibility-poor" if row.Predicted_Visibility >= 1 else
+                            "visibility-critical"
+                        %}
+                        <span class="visibility-indicator {{ visibility_class }}">
+                            <i class="fas fa-eye"></i>
+                            {{ "%.1f"|format(row.Predicted_Visibility) }} miles
+                        </span>
+                    </td>
+                    <td>
+                        <div class="confidence-info">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                                <span>{{ "%.0f"|format(row.Model_Confidence * 100) }}%</span>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill {{ 
+                                        'confidence-high' if row.Model_Confidence >= 0.8 else 
+                                        'confidence-medium' if row.Model_Confidence >= 0.5 else 
+                                        'confidence-low' 
+                                    }}" style="width: {{ row.Model_Confidence * 100 }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ "%.1f"|format(row.DRYBULBTEMPF) }}°F</td>
+                    <td>{{ "%.1f"|format(row.RelativeHumidity) }}%</td>
+                    <td>{{ "%.1f"|format(row.WindSpeed) }} mph</td>
+                    <td class="alerts-cell">
+                        {% if row.alerts %}
+                            {% for alert in row.alerts %}
+                            <span class="alert-tag">
+                                <i class="fas fa-exclamation-circle"></i>
+                                {{ alert }}
+                            </span>
+                            {% endfor %}
+                        {% else %}
+                            <span style="color: var(--text-secondary);">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination">
+        <button class="page-btn" id="prevPage" disabled>
+            <i class="fas fa-chevron-left"></i>
+            Previous
+        </button>
+        
+        <span class="page-info">
+            Page <span id="currentPage">1</span> of <span id="totalPages">1</span>
+        </span>
+        
+        <button class="page-btn" id="nextPage">
+            Next
+            <i class="fas fa-chevron-right"></i>
+        </button>
+    </div>
+
+    <!-- Export Controls -->
+    <div class="export-controls">
+        <button class="btn btn-outline" id="exportCSV">
+            <i class="fas fa-file-csv"></i>
+            Export CSV
+        </button>
+        <button class="btn btn-outline" id="exportJSON">
+            <i class="fas fa-file-code"></i>
+            Export JSON
+        </button>
+        <button class="btn btn-primary" id="refreshData">
+            <i class="fas fa-sync-alt"></i>
+            Refresh Data
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+class HistoryManager {
+    constructor() {
+        this.currentPage = 1;
+        this.rowsPerPage = 10;
+        this.filteredRows = Array.from(document.querySelectorAll('.history-row'));
+        this.init();
+    }
+
+    init() {
+        this.setupEventListeners();
+        this.updatePagination();
+    }
+
+    setupEventListeners() {
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            this.filterRows();
+        });
+
+        // Filter functionality
+        document.getElementById('visibilityFilter').addEventListener('change', () => {
+            this.filterRows();
+        });
+
+        document.getElementById('stationFilter').addEventListener('change', () => {
+            this.filterRows();
+        });
+
+        document.getElementById('sortSelect').addEventListener('change', () => {
+            this.sortRows();
+        });
+
+        // Pagination
+        document.getElementById('prevPage').addEventListener('click', () => {
+            this.previousPage();
+        });
+
+        document.getElementById('nextPage').addEventListener('click', () => {
+            this.nextPage();
+        });
+
+        // Export functionality
+        document.getElementById('exportCSV').addEventListener('click', () => {
+            this.exportCSV();
+        });
+
+        document.getElementById('exportJSON').addEventListener('click', () => {
+            this.exportJSON();
+        });
+
+        document.getElementById('refreshData').addEventListener('click', () => {
+            this.refreshData();
+        });
+    }
+
+    filterRows() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const visibilityFilter = document.getElementById('visibilityFilter').value;
+        const stationFilter = document.getElementById('stationFilter').value;
+
+        this.filteredRows = Array.from(document.querySelectorAll('.history-row')).filter(row => {
+            const station = row.dataset.station.toLowerCase();
+            const visibility = parseFloat(row.dataset.visibility);
+            const rowText = row.textContent.toLowerCase();
+
+            // Search filter
+            if (searchTerm && !rowText.includes(searchTerm)) {
+                return false;
+            }
+
+            // Station filter
+            if (stationFilter && station !== stationFilter.toLowerCase()) {
+                return false;
+            }
+
+            // Visibility filter
+            if (visibilityFilter) {
+                switch (visibilityFilter) {
+                    case 'excellent':
+                        if (visibility < 10) return false;
+                        break;
+                    case 'good':
+                        if (visibility < 5 || visibility >= 10) return false;
+                        break;
+                    case 'moderate':
+                        if (visibility < 2 || visibility >= 5) return false;
+                        break;
+                    case 'poor':
+                        if (visibility < 1 || visibility >= 2) return false;
+                        break;
+                    case 'critical':
+                        if (visibility >= 1) return false;
+                        break;
+                }
+            }
+
+            return true;
+        });
+
+        this.currentPage = 1;
+        this.updateDisplay();
+        this.updatePagination();
+    }
+
+    sortRows() {
+        const sortBy = document.getElementById('sortSelect').value;
+        
+        this.filteredRows.sort((a, b) => {
+            const aVis = parseFloat(a.dataset.visibility);
+            const bVis = parseFloat(b.dataset.visibility);
+            const aTime = a.querySelector('strong').textContent;
+            const bTime = b.querySelector('strong').textContent;
+
+            switch (sortBy) {
+                case 'newest':
+                    return new Date(bTime) - new Date(aTime);
+                case 'oldest':
+                    return new Date(aTime) - new Date(bTime);
+                case 'visibility_high':
+                    return bVis - aVis;
+                case 'visibility_low':
+                    return aVis - bVis;
+                default:
+                    return 0;
+            }
+        });
+
+        this.updateDisplay();
+    }
+
+    updateDisplay() {
+        const startIndex = (this.currentPage - 1) * this.rowsPerPage;
+        const endIndex = startIndex + this.rowsPerPage;
+        const pageRows = this.filteredRows.slice(startIndex, endIndex);
+
+        // Hide all rows
+        document.querySelectorAll('.history-row').forEach(row => {
+            row.style.display = 'none';
+        });
+
+        // Show only current page rows
+        pageRows.forEach(row => {
+            row.style.display = '';
+        });
+    }
+
+    updatePagination() {
+        const totalPages = Math.ceil(this.filteredRows.length / this.rowsPerPage);
+        const prevBtn = document.getElementById('prevPage');
+        const nextBtn = document.getElementById('nextPage');
+        const currentPageSpan = document.getElementById('currentPage');
+        const totalPagesSpan = document.getElementById('totalPages');
+
+        currentPageSpan.textContent = this.currentPage;
+        totalPagesSpan.textContent = totalPages;
+
+        prevBtn.disabled = this.currentPage === 1;
+        nextBtn.disabled = this.currentPage === totalPages || totalPages === 0;
+    }
+
+    previousPage() {
+        if (this.currentPage > 1) {
+            this.currentPage--;
+            this.updateDisplay();
+            this.updatePagination();
+        }
+    }
+
+    nextPage() {
+        const totalPages = Math.ceil(this.filteredRows.length / this.rowsPerPage);
+        if (this.currentPage < totalPages) {
+            this.currentPage++;
+            this.updateDisplay();
+            this.updatePagination();
+        }
+    }
+
+    exportCSV() {
+        const headers = ['Timestamp', 'StationID', 'Predicted_Visibility', 'Model_Confidence', 
+                        'DRYBULBTEMPF', 'RelativeHumidity', 'WindSpeed', 'Alerts'];
+        const csvContent = [
+            headers.join(','),
+            ...this.filteredRows.map(row => {
+                const cells = row.querySelectorAll('td');
+                return [
+                    row.querySelector('strong').textContent,
+                    row.dataset.station,
+                    row.dataset.visibility,
+                    (parseFloat(row.querySelector('.confidence-fill').style.width) / 100).toFixed(2),
+                    cells[4].textContent.replace('°F', ''),
+                    cells[5].textContent.replace('%', ''),
+                    cells[6].textContent.replace(' mph', ''),
+                    cells[7].textContent
+                ].join(',');
+            })
+        ].join('\n');
+
+        this.downloadFile(csvContent, 'predictions_history.csv', 'text/csv');
+    }
+
+    exportJSON() {
+        const jsonData = this.filteredRows.map(row => {
+            const cells = row.querySelectorAll('td');
+            return {
+                timestamp: row.querySelector('strong').textContent,
+                stationId: row.dataset.station,
+                predictedVisibility: parseFloat(row.dataset.visibility),
+                modelConfidence: parseFloat(row.querySelector('.confidence-fill').style.width) / 100,
+                temperature: parseFloat(cells[4].textContent.replace('°F', '')),
+                humidity: parseFloat(cells[5].textContent.replace('%', '')),
+                windSpeed: parseFloat(cells[6].textContent.replace(' mph', '')),
+                alerts: cells[7].textContent
+            };
+        });
+
+        this.downloadFile(JSON.stringify(jsonData, null, 2), 'predictions_history.json', 'application/json');
+    }
+
+    downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    refreshData() {
+        const btn = document.getElementById('refreshData');
+        const originalHtml = btn.innerHTML;
+        
+        btn.innerHTML = '<i class="fas fa-spinner loading-spinner"></i> Refreshing...';
+        btn.disabled = true;
+        
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    }
+}
+
+// Initialize history manager
+document.addEventListener('DOMContentLoaded', () => {
+    window.historyManager = new HistoryManager();
+});
+</script>
+{% endblock %}

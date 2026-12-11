@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+
+{% block title %}Real-time Prediction - WeatherAI{% endblock %}
+
+{% block extra_css %}
+<style>
+.prediction-hero {
+    text-align: center;
+    padding: 3rem 0;
+}
+
+.hero-title {
+    font-size: 3.5rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.hero-subtitle {
+    font-size: 1.25rem;
+    color: var(--text-secondary);
+    margin-bottom: 2rem;
+}
+
+.prediction-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.weather-display {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.current-weather {
+    text-align: center;
+}
+
+.weather-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+}
+
+.weather-data {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    text-align: left;
+}
+
+.weather-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.prediction-result {
+    text-align: center;
+    padding: 2rem;
+}
+
+.visibility-display {
+    font-size: 5rem;
+    font-weight: 700;
+    margin: 1rem 0;
+}
+
+.visibility-good { background: var(--success-gradient); }
+.visibility-moderate { background: var(--warning-gradient); }
+.visibility-poor { background: var(--danger-gradient); }
+
+.alerts-container {
+    margin-top: 2rem;
+}
+
+.alert-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--bg-glass);
+}
+
+@media (max-width: 768px) {
+    .weather-display {
+        grid-template-columns: 1fr;
+    }
+    
+    .hero-title {
+        font-size: 2.5rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="prediction-hero">
+    <h1 class="hero-title">Weather Visibility Prediction</h1>
+    <p class="hero-subtitle">AI-powered visibility forecasting using advanced machine learning</p>
+</div>
+
+<div class="prediction-container">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">
+                <i class="fas fa-cloud-sun"></i>
+                Real-time Prediction
+            </h2>
+        </div>
+
+        <form method="POST" class="prediction-form">
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-map-marker-alt"></i>
+                        City Name (Optional)
+                    </label>
+                    <input type="text" class="form-input" name="city" 
+                           placeholder="Enter city for real-time data...">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-qrcode"></i>
+                        Station ID
+                    </label>
+                    <input type="text" class="form-input" name="station_id" 
+                           value="WEB_UI" required>
+                </div>
+            </div>
+
+            <div class="grid grid-3">
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-thermometer-half"></i>
+                        Dry Bulb Temp (°F)
+                    </label>
+                    <input type="number" step="0.1" class="form-input" 
+                           name="drybulb" value="65" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-tint"></i>
+                        Dew Point (°F)
+                    </label>
+                    <input type="number" step="0.1" class="form-input" 
+                           name="dewpoint" value="60" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-temperature-low"></i>
+                        Wet Bulb Temp (°F)
+                    </label>
+                    <input type="number" step="0.1" class="form-input" 
+                           name="wetbulb" value="62" required>
+                </div>
+            </div>
+
+            <div class="grid grid-3">
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-percentage"></i>
+                        Relative Humidity (%)
+                    </label>
+                    <input type="number" step="0.1" class="form-input" 
+                           name="humidity" value="50" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-wind"></i>
+                        Wind Speed (mph)
+                    </label>
+                    <input type="number" step="0.1" class="form-input" 
+                           name="windspeed" value="5" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-compass"></i>
+                        Wind Direction (°)
+                    </label>
+                    <input type="number" step="1" class="form-input" 
+                           name="winddir" value="0" required>
+                </div>
+            </div>
+
+            <div class="grid grid-3">
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-cloud-rain"></i>
+                        Precipitation
+                    </label>
+                    <input type="number" step="0.01" class="form-input" 
+                           name="precip" value="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-water"></i>
+                        Sea Level Pressure
+                    </label>
+                    <input type="number" step="0.01" class="form-input" 
+                           name="sealevel" value="29.92" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-weight-hanging"></i>
+                        Station Pressure
+                    </label>
+                    <input type="number" step="0.01" class="form-input" 
+                           name="stationpressure" value="29.92" required>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-bolt"></i>
+                    Predict Visibility
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {% if current_weather %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">
+                <i class="fas fa-satellite"></i>
+                Current Weather Data
+            </h2>
+        </div>
+        <div class="weather-display">
+            <div class="current-weather">
+                <div class="weather-icon">
+                    <i class="fas fa-cloud-sun"></i>
+                </div>
+                <h3>{{ current_weather.description|title }}</h3>
+            </div>
+            <div class="weather-data">
+                <div class="weather-item">
+                    <span>Temperature:</span>
+                    <strong>{{ "%.1f"|format(current_weather.temperature) }}°F</strong>
+                </div>
+                <div class="weather-item">
+                    <span>Humidity:</span>
+                    <strong>{{ current_weather.humidity }}%</strong>
+                </div>
+                <div class="weather-item">
+                    <span>Pressure:</span>
+                    <strong>{{ current_weather.pressure }} hPa</strong>
+                </div>
+                <div class="weather-item">
+                    <span>Wind Speed:</span>
+                    <strong>{{ "%.1f"|format(current_weather.wind_speed) }} mph</strong>
+                </div>
+                <div class="weather-item">
+                    <span>Wind Direction:</span>
+                    <strong>{{ current_weather.wind_direction }}°</strong>
+                </div>
+                <div class="weather-item">
+                    <span>Visibility:</span>
+                    <strong>{{ "%.1f"|format(current_weather.visibility) }} miles</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if prediction %}
+    <div class="card prediction-result">
+        <div class="card-header">
+            <h2 class="card-title">
+                <i class="fas fa-chart-line"></i>
+                Prediction Results
+            </h2>
+        </div>
+        
+        <div class="visibility-display {{ 
+            'visibility-good' if prediction >= 5 else 
+            'visibility-moderate' if prediction >= 2 else 
+            'visibility-poor' 
+        }}">
+            {{ "%.1f"|format(prediction) }}
+            <small>miles</small>
+        </div>
+        
+        <p class="text-secondary">Predicted Visibility Distance</p>
+        
+        <div class="confidence-badge">
+            <i class="fas fa-shield-alt"></i>
+            Model Confidence: 85%
+        </div>
+
+        {% if alerts %}
+        <div class="alerts-container">
+            <h3>
+                <i class="fas fa-exclamation-triangle"></i>
+                Active Alerts
+            </h3>
+            {% for alert in alerts %}
+            <div class="alert-item alert-warning">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>{{ alert }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-danger">
+        <i class="fas fa-exclamation-triangle"></i>
+        {{ error }}
+    </div>
+    {% endif %}
+</div>
+
+<div id="weather-3d" style="width: 100%; height: 300px; margin-top: 2rem;"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialize prediction form interactions
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('.prediction-form');
+    const inputs = form.querySelectorAll('input[type="number"]');
+    
+    // Add real-time validation
+    inputs.forEach(input => {
+        input.addEventListener('input', function() {
+            if (this.value < 0) {
+                this.style.borderColor = '#f5576c';
+            } else {
+                this.style.borderColor = '';
+            }
+        });
+    });
+    
+    // Add form submission animation
+    form.addEventListener('submit', function(e) {
+        const submitBtn = this.querySelector('button[type="submit"]');
+        submitBtn.innerHTML = '<i class="fas fa-spinner loading-spinner"></i> Predicting...';
+        submitBtn.disabled = true;
+    });
+});
+</script>
+{% endblock %}

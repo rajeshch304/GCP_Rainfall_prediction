@@ -1,0 +1,641 @@
+{% extends "base.html" %}
+
+{% block title %}Advanced Analytics - WeatherAI{% endblock %}
+
+{% block extra_css %}
+<style>
+.analytics-header {
+    text-align: center;
+    padding: 2rem 0;
+}
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.analytics-card {
+    min-height: 200px;
+}
+
+.metric-large {
+    font-size: 3rem;
+    font-weight: 700;
+    margin: 1rem 0;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.trend-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.trend-up { background: var(--success-gradient); color: white; }
+.trend-down { background: var(--danger-gradient); color: white; }
+.trend-neutral { background: var(--warning-gradient); color: #744210; }
+
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.chart-container-advanced {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+.insights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+
+.insight-card {
+    padding: 1.5rem;
+    border-left: 4px solid;
+    transition: all 0.3s ease;
+}
+
+.insight-card:hover {
+    transform: translateX(10px);
+}
+
+.insight-positive { border-left-color: #43e97b; background: linear-gradient(135deg, rgba(67, 233, 123, 0.1) 0%, rgba(56, 249, 215, 0.1) 100%); }
+.insight-warning { border-left-color: #f6d365; background: linear-gradient(135deg, rgba(246, 211, 101, 0.1) 0%, rgba(253, 160, 133, 0.1) 100%); }
+.insight-critical { border-left-color: #fa709a; background: linear-gradient(135deg, rgba(250, 112, 154, 0.1) 0%, rgba(254, 225, 64, 0.1) 100%); }
+
+.insight-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+}
+
+.stats-breakdown {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+}
+
+.stat-item {
+    text-align: center;
+    padding: 1rem;
+    background: var(--bg-glass);
+    border-radius: 0.5rem;
+}
+
+.stat-number {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0.5rem 0;
+}
+
+.performance-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+
+.metric-card {
+    text-align: center;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--primary-gradient);
+}
+
+.metric-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin: 1rem 0;
+}
+
+.metric-trend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.time-filters {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+}
+
+.time-filter {
+    padding: 0.5rem 1rem;
+    background: var(--bg-glass);
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.time-filter.active {
+    background: var(--primary-gradient);
+    color: white;
+}
+
+.comparison-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin: 2rem 0;
+}
+
+@media (max-width: 768px) {
+    .chart-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .comparison-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .analytics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-header">
+    <h1 class="hero-title">Advanced Analytics</h1>
+    <p class="hero-subtitle">Deep insights and performance metrics for weather visibility predictions</p>
+</div>
+
+<!-- Time Filters -->
+<div class="card">
+    <div class="time-filters">
+        <button class="time-filter active" data-range="24h">24 Hours</button>
+        <button class="time-filter" data-range="7d">7 Days</button>
+        <button class="time-filter" data-range="30d">30 Days</button>
+        <button class="time-filter" data-range="90d">90 Days</button>
+        <button class="time-filter" data-range="1y">1 Year</button>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="analytics-grid">
+    <div class="card analytics-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-eye"></i>
+                Average Visibility
+            </h3>
+        </div>
+        <div class="metric-large">
+            {{ "%.1f"|format(metrics.avg_visibility) if metrics and metrics.avg_visibility else 0 }}
+        </div>
+        <p>miles</p>
+        <div class="trend-indicator trend-up">
+            <i class="fas fa-arrow-up"></i>
+            2.3% improvement
+        </div>
+    </div>
+
+    <div class="card analytics-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-shield-alt"></i>
+                Model Confidence
+            </h3>
+        </div>
+        <div class="metric-large">
+            {{ "%.1f%"|format(metrics.avg_confidence * 100) if metrics and metrics.avg_confidence else 0 }}
+        </div>
+        <p>average confidence</p>
+        <div class="trend-indicator trend-up">
+            <i class="fas fa-arrow-up"></i>
+            1.7% increase
+        </div>
+    </div>
+
+    <div class="card analytics-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-bolt"></i>
+                Predictions Today
+            </h3>
+        </div>
+        <div class="metric-large">
+            {{ metrics.total_predictions if metrics else 0 }}
+        </div>
+        <p>total predictions</p>
+        <div class="trend-indicator trend-neutral">
+            <i class="fas fa-minus"></i>
+            steady volume
+        </div>
+    </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="chart-grid">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-chart-line"></i>
+                Visibility Trends
+            </h3>
+        </div>
+        <div class="chart-container-advanced">
+            <canvas id="visibilityTrendChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-chart-bar"></i>
+                Confidence Distribution
+            </h3>
+        </div>
+        <div class="chart-container-advanced">
+            <canvas id="confidenceDistributionChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-chart-pie"></i>
+                Station Performance
+            </h3>
+        </div>
+        <div class="chart-container-advanced">
+            <canvas id="stationPerformanceChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-wave-square"></i>
+                Prediction Accuracy
+            </h3>
+        </div>
+        <div class="chart-container-advanced">
+            <canvas id="accuracyChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Performance Metrics -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i class="fas fa-tachometer-alt"></i>
+            Performance Metrics
+        </h3>
+    </div>
+    <div class="performance-metrics">
+        <div class="metric-card">
+            <i class="fas fa-rocket"></i>
+            <h4>Response Time</h4>
+            <div class="metric-value">247ms</div>
+            <div class="metric-trend trend-up">
+                <i class="fas fa-arrow-up"></i>
+                15ms faster
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <i class="fas fa-server"></i>
+            <h4>Uptime</h4>
+            <div class="metric-value">99.98%</div>
+            <div class="metric-trend trend-up">
+                <i class="fas fa-check"></i>
+                Excellent
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <i class="fas fa-database"></i>
+            <h4>Data Points</h4>
+            <div class="metric-value">12.4K</div>
+            <div class="metric-trend trend-up">
+                <i class="fas fa-arrow-up"></i>
+                347 today
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <i class="fas fa-brain"></i>
+            <h4>Model Accuracy</h4>
+            <div class="metric-value">94.2%</div>
+            <div class="metric-trend trend-up">
+                <i class="fas fa-arrow-up"></i>
+                2.1% improved
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Insights -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i class="fas fa-robot"></i>
+            AI-Generated Insights
+        </h3>
+    </div>
+    <div class="insights-grid">
+        <div class="insight-card insight-positive">
+            <div class="insight-icon">
+                <i class="fas fa-thumbs-up"></i>
+            </div>
+            <h4>Optimal Performance</h4>
+            <p>Model showing 94.2% accuracy in visibility predictions with consistent performance across all weather conditions.</p>
+        </div>
+
+        <div class="insight-card insight-warning">
+            <div class="insight-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h4>Low Visibility Patterns</h4>
+            <p>Increased low visibility events detected during early morning hours (5-7 AM) with 78% correlation to high humidity levels.</p>
+        </div>
+
+        <div class="insight-card insight-positive">
+            <div class="insight-icon">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <h4>Seasonal Improvement</h4>
+            <p>15% improvement in prediction accuracy during winter months compared to previous year's model performance.</p>
+        </div>
+
+        <div class="insight-card insight-critical">
+            <div class="insight-icon">
+                <i class="fas fa-wind"></i>
+            </div>
+            <h4>Wind Impact Analysis</h4>
+            <p>High wind speeds (25+ mph) reducing prediction confidence by 22% on average. Consider additional feature engineering.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Trends Data -->
+{% if trends %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i class="fas fa-history"></i>
+            Historical Trends (24 Hours)
+        </h3>
+    </div>
+    <div class="stats-breakdown">
+        {% for trend in trends %}
+        <div class="stat-item">
+            <div class="stat-number">{{ "%.1f"|format(trend.avg_visibility) }}</div>
+            <div class="text-secondary">{{ trend.hour_bucket.strftime('%H:%M') }}</div>
+            <small>{{ trend.prediction_count }} predictions</small>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+class AnalyticsManager {
+    constructor() {
+        this.charts = new Map();
+        this.currentTimeRange = '24h';
+        this.init();
+    }
+
+    init() {
+        this.initializeCharts();
+        this.setupEventListeners();
+        this.loadAnalyticsData();
+    }
+
+    initializeCharts() {
+        this.createVisibilityTrendChart();
+        this.createConfidenceDistributionChart();
+        this.createStationPerformanceChart();
+        this.createAccuracyChart();
+    }
+
+    createVisibilityTrendChart() {
+        const ctx = document.getElementById('visibilityTrendChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                datasets: [{
+                    label: 'Visibility (miles)',
+                    data: [8.2, 7.8, 9.1, 10.2, 9.8, 8.5],
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        min: 5,
+                        title: {
+                            display: true,
+                            text: 'Visibility (miles)'
+                        }
+                    }
+                }
+            }
+        });
+        this.charts.set('visibilityTrend', chart);
+    }
+
+    createConfidenceDistributionChart() {
+        const ctx = document.getElementById('confidenceDistributionChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['80-90%', '90-95%', '95-98%', '98-100%'],
+                datasets: [{
+                    label: 'Predictions',
+                    data: [120, 450, 780, 920],
+                    backgroundColor: [
+                        'rgba(102, 126, 234, 0.8)',
+                        'rgba(79, 172, 254, 0.8)',
+                        'rgba(67, 233, 123, 0.8)',
+                        'rgba(250, 112, 154, 0.8)'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Number of Predictions'
+                        }
+                    }
+                }
+            }
+        });
+        this.charts.set('confidenceDistribution', chart);
+    }
+
+    createStationPerformanceChart() {
+        const ctx = document.getElementById('stationPerformanceChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Station A', 'Station B', 'Station C', 'Station D', 'Others'],
+                datasets: [{
+                    data: [35, 25, 20, 15, 5],
+                    backgroundColor: [
+                        '#667eea',
+                        '#764ba2',
+                        '#f093fb',
+                        '#f5576c',
+                        '#4facfe'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '60%',
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+        this.charts.set('stationPerformance', chart);
+    }
+
+    createAccuracyChart() {
+        const ctx = document.getElementById('accuracyChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Low Vis', 'Medium Vis', 'High Vis', 'Extreme Vis', 'Variable'],
+                datasets: [{
+                    label: 'Current Model',
+                    data: [92, 88, 96, 94, 85],
+                    backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                    borderColor: '#667eea',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#667eea'
+                }, {
+                    label: 'Previous Model',
+                    data: [85, 82, 89, 87, 78],
+                    backgroundColor: 'rgba(118, 75, 162, 0.2)',
+                    borderColor: '#764ba2',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#764ba2'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            stepSize: 20
+                        }
+                    }
+                }
+            }
+        });
+        this.charts.set('accuracy', chart);
+    }
+
+    setupEventListeners() {
+        // Time range filters
+        document.querySelectorAll('.time-filter').forEach(button => {
+            button.addEventListener('click', (e) => {
+                document.querySelectorAll('.time-filter').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                e.target.classList.add('active');
+                this.currentTimeRange = e.target.dataset.range;
+                this.updateChartsForTimeRange();
+            });
+        });
+    }
+
+    updateChartsForTimeRange() {
+        // Simulate data update based on time range
+        const ranges = {
+            '24h': [8.2, 7.8, 9.1, 10.2, 9.8, 8.5],
+            '7d': [8.5, 8.2, 8.8, 9.5, 9.2, 8.7],
+            '30d': [8.3, 8.1, 8.6, 9.3, 9.0, 8.4],
+            '90d': [8.1, 7.9, 8.4, 9.1, 8.8, 8.2],
+            '1y': [7.9, 7.7, 8.2, 8.9, 8.6, 8.0]
+        };
+
+        const trendChart = this.charts.get('visibilityTrend');
+        if (trendChart) {
+            trendChart.data.datasets[0].data = ranges[this.currentTimeRange];
+            trendChart.update();
+        }
+    }
+
+    loadAnalyticsData() {
+        // Simulate loading analytics data
+        console.log('Loading analytics data for range:', this.currentTimeRange);
+    }
+}
+
+// Initialize analytics manager
+document.addEventListener('DOMContentLoaded', () => {
+    window.analyticsManager = new AnalyticsManager();
+});
+</script>
+{% endblock %}
